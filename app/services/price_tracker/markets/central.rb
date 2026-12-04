@@ -50,7 +50,7 @@ module PriceTracker
           sleep POLL_INTERVAL
         end
 
-        page.body
+        page.evaluate('document.documentElement.outerHTML')
       rescue Ferrum::Error => e
         raise Fetcher::FetchError, "#{e.class}: #{e.message}"
       ensure
