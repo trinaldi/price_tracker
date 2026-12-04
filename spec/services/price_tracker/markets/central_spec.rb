@@ -264,4 +264,95 @@ RSpec.describe PriceTracker::Markets::Central do
       end
     end
   end
+
+  describe '.fetch_html' do
+    let(:url) do
+      'https://www.supercentralonline.com.br/produto/17695/energetico-baly-morango-e-pessego-473ml'
+    end
+
+    let(:browser) { double('Ferrum::Browser') }
+    let(:page) { double('Ferrum::Page') }
+    let(:html) { '<html><body>Produto renderizado</body></html>' }
+
+    before do
+      allow(Ferrum::Browser)
+        .to receive(:new)
+        .and_return(browser)
+
+      allow(browser)
+        .to receive(:create_page)
+        .and_return(page)
+
+      allow(browser).to receive(:quit)
+      allow(page).to receive(:go_to)
+    end
+
+    context 'when product content appears after rendering' do
+      it 'waits for the content and returns the rendered HTML' do
+        allow(page)
+          .to receive(:at_css)
+          .with(described_class::PRODUCT_CONTENT_SELECTOR)
+          .and_return(nil, double('Ferrum::Node'))
+
+        allow(Process)
+          .to receive(:clock_gettime)
+          .with(Process::CLOCK_MONOTONIC)
+          .and_return(100.0, 100.1)
+
+        expect(described_class)
+          .to receive(:sleep)
+          .with(described_class::POLL_INTERVAL)
+
+        expect(page)
+          .to receive(:evaluate)
+          .with('document.documentElement.outerHTML')
+          .and_return(html)
+
+        expect(described_class.fetch_html(url)).to eq(html)
+
+        expect(page).to have_received(:go_to).with(url)
+        expect(browser).to have_received(:quit)
+      end
+    end
+
+    context 'when product content never appears' do
+      it 'raises a FetchError after the timeout' do
+        allow(page)
+          .to receive(:at_css)
+          .with(described_class::PRODUCT_CONTENT_SELECTOR)
+          .and_return(nil)
+
+        allow(Process)
+          .to receive(:clock_gettime)
+          .with(Process::CLOCK_MONOTONIC)
+          .and_return(100.0, 160.0)
+
+        expect {
+          described_class.fetch_html(url)
+        }.to raise_error(
+          PriceTracker::Fetcher::FetchError,
+          'timed out waiting for product content'
+        )
+
+        expect(browser).to have_received(:quit)
+      end
+    end
+
+    context 'when Ferrum raises an error' do
+      it 'converts the error into a FetchError' do
+        allow(page)
+          .to receive(:go_to)
+          .and_raise(Ferrum::Error, 'navigation failed')
+
+        expect {
+          described_class.fetch_html(url)
+        }.to raise_error(
+          PriceTracker::Fetcher::FetchError,
+          /Ferrum::Error: navigation failed/
+        )
+
+        expect(browser).to have_received(:quit)
+      end
+    end
+  end
 end
