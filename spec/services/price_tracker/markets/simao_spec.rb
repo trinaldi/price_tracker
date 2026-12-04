@@ -38,4 +38,32 @@ RSpec.describe PriceTracker::Markets::Simao do
         .to raise_error(PriceTracker::Markets::ParseError)
     end
   end
+
+  describe '.available?' do
+    context 'when the product is available' do
+      let(:html) do
+        <<~HTML
+        <div id="variacaoPreco">R$ 4,90</div>
+        HTML
+      end
+
+      it 'returns true' do
+        expect(described_class.available?(html)).to be(true)
+      end
+    end
+
+    context 'when the product is unavailable' do
+      let(:html) do
+        <<~HTML
+        <button class="botao-nao_indisponivel">
+          Produto indisponível
+        </button>
+        HTML
+      end
+
+      it 'returns false' do
+        expect(described_class.available?(html)).to be(false)
+      end
+    end
+  end
 end
