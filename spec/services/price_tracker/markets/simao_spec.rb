@@ -55,9 +55,9 @@ RSpec.describe PriceTracker::Markets::Simao do
     context 'when the product is unavailable' do
       let(:html) do
         <<~HTML
-        <button class="botao-nao_indisponivel">
-          Produto indisponível
-        </button>
+        <span class="botao-commerce botao-nao_indisponivel">
+          Não disponível
+        </span>
         HTML
       end
 
