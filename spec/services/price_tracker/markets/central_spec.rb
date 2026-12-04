@@ -355,5 +355,4 @@ RSpec.describe PriceTracker::Markets::Central do
       end
     end
   end
-
 end
