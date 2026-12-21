@@ -1,6 +1,5 @@
 <%
   products_by_store = @products
-    .map { |product| product.merge(store_name: PriceTracker::Markets.for(product[:url]).store_name) }
     .uniq { |product| [product[:name].to_s.squish.downcase, product[:store_name]] }
     .sort_by { |product| [product[:store_name].downcase, product[:name].to_s.downcase] }
     .group_by { |product| product[:store_name] }
