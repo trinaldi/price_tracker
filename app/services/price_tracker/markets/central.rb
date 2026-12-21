@@ -23,6 +23,8 @@ module PriceTracker
       PRODUCT_CONTENT_TIMEOUT = 60
       POLL_INTERVAL = 0.1
 
+      USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'.freeze
+
       def self.store_name = 'Central Supermercados'
       def self.host = 'www.supercentralonline.com.br'
       def self.cookie = nil
@@ -34,6 +36,7 @@ module PriceTracker
         )
 
         page = browser.create_page
+        page.headers.set('User-Agent' => USER_AGENT)
         page.go_to(url)
 
         deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) +

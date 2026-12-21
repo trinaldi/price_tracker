@@ -16,43 +16,32 @@ class PriceMailer < ApplicationMailer
 
   def price_report(products)
     @products = products.map do |product|
+      check = product.price_checks.order(checked_at: :desc).first
       market = PriceTracker::Markets.for(product.url)
 
-      html =
-        if market.respond_to?(:fetch_html)
-          market.fetch_html(product.url)
-        else
-          PriceTracker::Fetcher.get(
-            product.url,
-            headers: { 'Cookie' => market.cookie }
-          )
-        end
-
-      if market.respond_to?(:available?) && !market.available?(html)
-        {
-          name: product.name,
-          url: product.url,
-          price: 'Indisponível',
-          club_price: nil,
-          error: nil
-        }
-      else
-        {
-          name: product.name,
-          url: product.url,
-          price: format_brl(market.price_cents(html)),
-          club_price: market.club_price_cents(html)&.then { |cents| format_brl(cents) },
-          error: nil
-        }
-      end
-    rescue StandardError => e
-      {
+      attributes = {
         name: product.name,
         url: product.url,
+        store_name: market.store_name,
         price: nil,
         club_price: nil,
-        error: "#{e.class}: #{e.message}"
+        error: nil
       }
+
+      case check&.status
+      when nil
+        attributes[:error] = 'Nenhuma consulta realizada'
+      when 'unavailable'
+        attributes[:price] = 'Indisponível'
+      when 'error'
+        attributes[:error] = check.error_message
+      when 'ok'
+        attributes[:price] = format_brl(check.price_cents)
+        attributes[:club_price] =
+          check.club_price_cents&.then { |cents| format_brl(cents) }
+      end
+
+      attributes
     end
 
     mail to: recipient, subject: 'Relatório de preços atuais'

@@ -272,6 +272,7 @@ RSpec.describe PriceTracker::Markets::Central do
 
     let(:browser) { double('Ferrum::Browser') }
     let(:page) { double('Ferrum::Page') }
+    let(:headers) { double('Ferrum::Headers') }
     let(:html) { '<html><body>Produto renderizado</body></html>' }
 
     before do
@@ -285,6 +286,8 @@ RSpec.describe PriceTracker::Markets::Central do
 
       allow(browser).to receive(:quit)
       allow(page).to receive(:go_to)
+      allow(page).to receive(:headers).and_return(headers)
+      allow(headers).to receive(:set)
     end
 
     context 'when product content appears after rendering' do
@@ -309,6 +312,9 @@ RSpec.describe PriceTracker::Markets::Central do
           .and_return(html)
 
         expect(described_class.fetch_html(url)).to eq(html)
+        expect(headers).to have_received(:set).with(
+          'User-Agent' => described_class::USER_AGENT
+        )
 
         expect(page).to have_received(:go_to).with(url)
         expect(browser).to have_received(:quit)
